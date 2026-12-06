@@ -4,14 +4,26 @@ import UIKit
 
 public class SwiftDocumentScannerFlutterPlugin: NSObject, FlutterPlugin {
     
-    var rootViewController: UIViewController?
     var result: FlutterResult?
-    
-    
-    public override init() {
-        super.init()
-        rootViewController =
-            (UIApplication.shared.delegate?.window??.rootViewController)!;
+
+    // Resolved when needed rather than at registration: with the UIScene
+    // lifecycle (required on iOS 27) plugins are registered before any window
+    // exists, and the app delegate's window is nil.
+    var rootViewController: UIViewController? {
+        var sceneWindows: [UIWindow] = []
+        if #available(iOS 13.0, *) {
+            sceneWindows = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+        }
+        let window = sceneWindows.first { $0.isKeyWindow }
+            ?? sceneWindows.first
+            ?? UIApplication.shared.delegate?.window ?? nil
+        var top = window?.rootViewController
+        while let presented = top?.presentedViewController {
+            top = presented
+        }
+        return top
     }
     
     public static func register(with registrar: FlutterPluginRegistrar) {
